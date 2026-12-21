@@ -6,7 +6,7 @@ from PIL import ImageColor
 from scipy.interpolate import PchipInterpolator
 
 from ..core import V, align, lathe, lerp, roll, rot, tilt, unit, up
-from .presets import _EXPRESSIONS, _STYLES
+from .presets import V2_EXPRESSIONS, _EXPRESSIONS, _STYLES
 from .presets import CharacterSpec as CharacterSpec
 
 
@@ -19,6 +19,8 @@ def _material(m, spec, expression):
     who = _STYLES.index(spec.style)
     key = (spec, expression or spec.expression)
     if key not in m.materials:
+        if spec.toon or key[1] in V2_EXPRESSIONS:
+            m.toon_slots.add(len(m.materials))
         m.materials.append(key)
     return who, m.materials.index(key)
 

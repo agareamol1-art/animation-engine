@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from ..core import roll, smooth, unit, up
+from ..core import roll, rot, smooth, unit, up
 from ..lighting import SUNS
 
 
@@ -73,3 +73,47 @@ def metrics(shot, t):
         isolated_rotation_deg=isolated(steps),
         isolated_jerk_pct=100 * isolated(jerk) / max(1e-8, max(jerk)),
     )
+
+
+def _move(name, start, duration, path, fov, options, ease=lambda u: u * u * (3 - 2 * u)):
+    if duration <= 0:
+        raise ValueError("Camera moves need a positive duration")
+    # Sample the ease before smoothing. The normal 145 ms filter swallows short pans.
+    options.setdefault("sd", min(0.09, duration * 0.05))
+    keys = [(start + u * duration, *path(ease(u)), fov) for u in np.linspace(0, 1, 61)]
+    return Shot(name, start, keys, **options)
+
+
+def push_in(name, start, duration, eye, aim, distance, fov=50, **options):
+    """Dolly toward a fixed target by distance world units."""
+    eye = np.asarray(eye)
+    delta = np.asarray(aim) - eye
+    if not 0 < distance < np.linalg.norm(delta):
+        raise ValueError("Push distance must stop before the target")
+    travel = unit(delta) * distance
+    return _move(name, start, duration, lambda u: (eye + travel * u, aim), fov, options)
+
+
+def crane_up(name, start, duration, eye, aim, height, fov=50, **options):
+    """Lift the camera while keeping the subject in frame."""
+    if height <= 0:
+        raise ValueError("Crane height must be positive")
+    eye = np.asarray(eye)
+    return _move(name, start, duration, lambda u: (eye + up * height * u, aim), fov, options)
+
+
+def whip_pan(name, start, eye, aim, angle, duration=0.30, fov=50, **options):
+    """Ease through a signed yaw in radians, retaining focus distance."""
+    if not 0.25 <= duration <= 0.40:
+        raise ValueError("Whip pans take 0.25–0.40 seconds")
+    eye = np.asarray(eye)
+    delta = np.asarray(aim) - eye
+    options.setdefault("rush", ((start, start + duration),))
+
+    # Constant angular speed through the middle avoids a one-frame rotation spike.
+    def ramp(u):
+        x = min(u, 1 - u)
+        travel = (2.5 * x**2 if x < 0.2 else x - 0.1) / 0.8
+        return travel if u < 0.5 else 1 - travel
+
+    return _move(name, start, duration, lambda u: (eye, eye + rot(angle * u) @ delta), fov, options, ramp)

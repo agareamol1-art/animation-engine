@@ -35,6 +35,8 @@ The installer makes a private `.venv`, installs `requirements.txt`, registers th
 
 ## How it works
 
+Follow the [V2 production rules](STYLE_BIBLE.md) for every new brief and scene. See the [scene API](engine/SCENE_API.md) for the reusable helpers.
+
 <img src="docs/img/how.png" alt="How it works: story in eight beats, voice with word times, camera brief, one test shot, review and measure" width="100%">
 
 The skill does both jobs, **director** and **developer**, so one agent is enough. Claude Code or Codex, whichever you have.

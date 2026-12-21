@@ -73,3 +73,31 @@ def chunks():
 def slab(m, i, center, size, R):
     q = chunks()[i] * size
     m.add(q @ R.T + center, 43, sin(71 * i), uv=q)
+
+
+def _plume(m, origin, t, scale, kind):
+    u = (np.arange(24) / 24 + t * 0.67) % 1
+    drift = np.sin(9 * u - t * 4) * (0.042 + u * 0.09)
+    centers = origin + scale * np.stack((drift, 1.16 * u, 0.06 * np.cos(7 * u)), 1)
+    m.air.emit(centers, scale * (0.084 + 0.23 * u), 0.36 * (1 - u) * np.sin(pi * u), kind, u)
+
+
+def steam(m, origin, t, scale=1):
+    _plume(m, origin, t, scale, 2)
+
+
+def stink_cloud(m, origin, t, scale=1):
+    _plume(m, origin, t, scale, 4)
+
+
+def sparkle(m, origin, t, scale=1):
+    """Pulsing four-point glint that stays aligned to the camera."""
+    m.air.emit(origin, scale * (0.14 + 0.08 * sin(10 * t)), 1, 5, t)
+
+
+def emotion_icon(m, origin, kind="!", scale=1):
+    """Camera-facing punctuation, droplet or thought bubble above a character."""
+    kinds = {"!": 6, "sweat": 7, "thought": 8}
+    if kind not in kinds:
+        raise ValueError("Choose !, sweat or thought")
+    m.air.emit(origin, 0.29 * scale, 1, kinds[kind], 0)

@@ -19,7 +19,12 @@ _STYLES = (
     "swept",
     "plain",
 )
-_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad")
+# Keep the original palette indices stable. V2 starts at 7 in faces.glsl.
+V2_EXPRESSIONS = (
+    "happy", "shocked", "angry", "sweat", "smirk", "crying",
+    "worried", "proud", "dizzy", "eyes_wide", "talking", "thinking",
+)
+_EXPRESSIONS = ("neutral", "smile", "surprised", "squint", "determined", "blink", "sad") + V2_EXPRESSIONS
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,7 @@ class CharacterSpec:
     ratio: float = 1.05
     band: tuple = (1.01, 1.09)
     expression: str = "smile"
+    toon: bool = False
 
     def __post_init__(self):
         if self.style not in _STYLES or self.expression not in _EXPRESSIONS:

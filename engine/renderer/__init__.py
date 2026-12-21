@@ -13,6 +13,7 @@ from ..characters import _material, _palette, _skull
 from ..core import Mesh, V, ease, unit
 from ..export import _font, caption
 from ..lighting import SUNS, sunlight
+from ..textures import SIZE, _DEVANAGARI, _line
 
 cv.setNumThreads(3)
 quad = """out vec2 uv;
@@ -51,6 +52,11 @@ def _textures(ctx, signs):
     title, *labels = (*signs, "", "", "")
 
     def draw(im, pos, text, size):
+        if _DEVANAGARI.search(text):
+            mask = _line(text, size)
+            mask.thumbnail((im.width, int(size * 1.18)), Image.Resampling.LANCZOS)
+            im.paste(mask, (pos[0] - mask.width // 2, pos[1] - mask.height // 2))
+            return
         font = _font(size)
         draw = ImageDraw.Draw(im)
         if font.getlength(text) > im.width:
@@ -72,6 +78,35 @@ def _textures(ctx, signs):
     for j, label in enumerate(labels[:2]):
         draw(sign, (512, 108 + j * 216), label, 174)
     return letters, field, _load_texture(ctx, np.asarray(sign)[:, :, None])
+
+
+class _Panels:
+    """Keep world and animated texture arrays independent across shutter samples."""
+
+    def __init__(self, ctx):
+        self.ctx = ctx
+        self.layers = ()
+        self.texture = None
+
+    def upload(self, layers):
+        if not layers:
+            return
+        if len(layers) != len(self.layers):
+            if self.texture is not None:
+                self.texture.release()
+            self.texture = self.ctx.texture_array((*SIZE, len(layers)), 3)
+            self.layers = ()
+        if self.layers and all(a is b for a, b in zip(layers, self.layers)):
+            return
+        for i, layer in enumerate(layers):
+            if not self.layers or layer is not self.layers[i]:
+                self.texture.write(layer, viewport=(0, 0, i, *SIZE, 1))
+        self.texture.build_mipmaps()
+        self.layers = tuple(layers)
+
+    def bind(self):
+        if self.texture is not None:
+            self.texture.use(7)
 
 
 class Renderer:
@@ -104,7 +139,8 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         def program(vert, frag):
             return ctx.program(vertex_shader=src + vert, fragment_shader=src + frag)
 
-        self.model = program(_code("model.vert"), _code("model.frag").replace("#costume", _code("costume.glsl")))
+        fragment = _code("model.frag").replace("#costume", _code("costume") + _code("faces"))
+        self.model = program(_code("model.vert"), fragment)
         self.post = program(quad, _code("finish.frag"))
         self.sky = program(quad, "in vec2 uv;out vec4 color;void main(){color=vec4(sky(ray(uv)),360.);}")
         self.flat = ctx.vertex_array(self.sky, [])
@@ -117,7 +153,7 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         self.letters.use(1)
         self.field.use(2)
         depth = program(
-            "in vec3 pos; in float kind; void main(){gl_Position=kind==3.?vec4(0.,0.,2.,1.):vp*vec4(pos,1.);}",
+            "in vec3 pos; in float kind; void main(){gl_Position=kind==3.||kind==1001.?vec4(0.,0.,2.,1.):vp*vec4(pos,1.);}",
             "void main(){}",
         )
         self.depth = depth
@@ -132,6 +168,11 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
 
         m = Mesh()
         scene.world(m)
+        self.world_panels = _Panels(ctx)
+        self.world_panels.upload(m.textures)
+        self.actor_panels = _Panels(ctx)
+        self.world_shadows = m.shadows
+        _set_uniform(self.model, panels=7)
         self.land = meshes(*(ctx.buffer(a) for a in m.pack())) if m.count else None
         self.buf = ctx.buffer(reserve=24_000_000, dynamic=True)
         self.idx = ctx.buffer(reserve=6_000_000, dynamic=True)
@@ -174,7 +215,13 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         pads = np.zeros((40, 3), "f4")
         if soles:
             pads[: 2 * len(soles)] = np.reshape(soles, (-1, 3))
-        _set_uniform(self.model, pads=pads, count=len(soles))
+        shadows = self.world_shadows + m.shadows
+        if len(shadows) > 24:
+            raise ValueError("At most 24 explicit contact shadows per frame")
+        discs = np.zeros((24, 4), "f4")
+        if shadows:
+            discs[:len(shadows)] = shadows
+        _set_uniform(self.model, pads=pads, count=len(soles), discs=discs, discCount=len(shadows))
         if geom is not None:
             v, i = geom
             for buf, data in [(self.buf, v), (self.idx, i)]:
@@ -219,8 +266,11 @@ void paint(inout vec3 col,int k,vec3 p,vec3 n,float nl,float a,float grit){}
         ctx.enable(gl.DEPTH_TEST)
         _set_uniform(self.model, **args)
         if self.land:
+            self.world_panels.bind()
             self.land[0].render()
         if geom is not None:
+            self.actor_panels.upload(m.textures)
+            self.actor_panels.bind()
             self.people.render(vertices=i.size)
         if flakes is not None and flakes.size:
             z = (eye - flakes[:, :3]) @ basis[:, 2]

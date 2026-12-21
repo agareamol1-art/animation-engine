@@ -88,8 +88,11 @@ class Mesh:
         self.i = []
         self.count = 0
         self.soles = []
+        self.textures = []
+        self.shadows = []
         self.contacts = []
         self.materials = []
+        self.toon_slots = set()
 
     def add(self, p, k, c=0, n=None, uv=None, closed=True):
         if n is None:
@@ -111,9 +114,10 @@ class Mesh:
                 if k in (6, 7)
                 else 0.031
             )
-            shell = p + width * n
-
-            self.add(shell, 3, n=n)
+            toon = k in (4, 5, 6, 7) and c in self.toon_slots
+            if toon:
+                width = 0.029 if k == 4 else 0.021
+            self.add(p + width * n, 3, int(toon), n=n)
 
     def pack(self):
         if not self.count:
@@ -171,3 +175,10 @@ def smooth(table, sd):
     t = np.arange(a[0, 0] - 1, a[-1, 0] + 1.2, 0.002)
     y = PchipInterpolator(a[:, 0], a[:, 1:])(np.clip(t, a[0, 0], a[-1, 0]))
     return CubicSpline(t, gaussian_filter1d(y, sd / 0.002, axis=0))
+
+
+def contact_shadow(m, center, radius):
+    """Soft circular contact on an upward-facing surface at the base of a prop."""
+    if radius <= 0:
+        raise ValueError("Contact radius must be positive")
+    m.shadows.append((*center, radius))

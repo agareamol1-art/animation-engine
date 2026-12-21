@@ -57,9 +57,9 @@ scene = Scene(length=4.5, fps=30, shots=[shot], world=world, animate=animate,
 
 ## Camera and lights
 
-`Shot(name, start, keys, light="noon", shadow=((0,0,0),24), sd=.145, fast=(), rush=(), rim=1)` starts at the nearest frame. The first shot starts at zero. Each ends at the next cut or scene end. Use unique names and at least two increasing keys `(time, eye, aim, vertical_fov[, bank])`. Avoid looking exactly straight up or down. A static shot repeats the same view at two times. The focus distance follows the aim point.
+`Shot(name, start, keys, light="noon", shadow=((0,0,0),24), sd=.145, fast=(), rush=(), rim=1)` starts at the nearest frame. The first shot starts at zero. Each ends at the next cut or scene end. Use unique names and at least two increasing keys `(time, eye, aim, vertical_fov[, bank])`. Avoid looking exactly straight up or down. For new stories, keep the camera moving through every beat. The focus distance follows the aim point.
 
-The spline smooths position, direction, focus, lens and bank with a Gaussian of width `sd` seconds. Put extra keys beyond cuts to keep moving through them. `fast=((1,2),)` increases shutter samples over a fast move. `rush=((1.3,1.6),)` uses the highest count. `shadow=(center, half_extent)` sizes the static sun projection. A second map follows the focus. `light` selects `dawn`, `noon`, `dusk`, `night` or `alpine`. The sky and rim follow the lighting. `rim=0` disables the character edge light.
+The spline smooths position, direction, focus, lens and bank with a Gaussian of width `sd` seconds. Put extra keys beyond cuts to keep moving through them. `fast=((1,2),)` increases shutter samples over a fast move. `rush=((1.3,1.6),)` uses the highest count. `shadow=(center, half_extent)` sizes the static sun projection. A second map follows the focus. `light` selects `morning`, `conflict_dark`, `golden_hour`, `dawn`, `noon`, `dusk`, `night` or `alpine`. The sky and rim follow the lighting. `rim=0` disables the character edge light.
 
 ~~~python
 from engine.camera import project, metrics
@@ -73,6 +73,62 @@ geometry = scene.geometry(.5, eye, active)
 stats = metrics(active, np.array(frames) / scene.fps)
 shadow_matrix = sunlight(V(0,0,0), 18, unit(V(*SUNS["noon"][0])), snap=2048)
 ~~~
+
+## V2 visual and camera helpers
+
+Apply [STYLE_BIBLE.md](../STYLE_BIBLE.md) to all new briefs and scenes. From a checkout run `python -m tests.smoke_v2` to render the shop and expression sheet in `out/v2/` and test the transition between them. See [the smoke scene](../tests/smoke_v2.py) for the complete staging.
+
+### Camera
+
+Each helper returns a regular `Shot` and accepts shot options such as `light`, `shadow`, `rim` and `sd`. Start the next shot at the end of the move. As with other keys, the renderer smooths the endpoints. The whip defaults to 0.30 seconds, accepts 0.25–0.40 seconds and enables rush sampling. Its signed yaw is in radians. Use world units for push distance and crane height.
+
+~~~python
+from math import pi
+from engine.camera import push_in, whip_pan, crane_up
+
+shots = [
+    push_in("setup", 0, 1.5, (0, 2, 7), (0, 2, 0), distance=2, light="morning"),
+    whip_pan("turn", 1.5, (0, 2, 5), (0, 2, 0), angle=pi/2, light="conflict_dark"),
+    crane_up("reveal", 1.8, 2, (0, 2, 5), (-5, 2, 5), height=3, light="golden_hour"),
+]
+~~~
+
+### Set dressing and action
+
+~~~python
+from math import pi
+from engine.characters import CharacterSpec, pose
+from engine.core import V, contact_shadow, ease, tilt, up
+from engine.effects import steam, sparkle, stink_cloud, emotion_icon
+from engine.props import signboard, balance_scale, chalkboard_math, flip_calendar, wireframe_hologram
+from engine.textures import panel, weathered_texture, signboard_texture
+
+hero = CharacterSpec("Owner", style="swept", expression="happy", toon=True)
+
+def world(m):
+    panel(m, (0, 3, -2), (12, 6), weathered_texture("plaster", seed=7))
+    panel(m, (0, 0, 0), (12, 8), weathered_texture("tile"), tilt(-pi/2), repeat=(3, 4))
+    signboard(m, (0, 5, -1.9), "चाय • CHAI", size=(3, 1))
+    chalkboard_math(m, (-1, 3.4, -1.9), "₹20 × 5 = ₹100")
+    contact_shadow(m, (0, 0, 1), radius=.23)
+    m.ball(V(0, .16, 1), .16, 48)
+
+def animate(m, t):
+    head, axes = pose(m, t, hero, V(-1, 0, 0), expression="thinking" if t < 1 else "proud")
+    emotion_icon(m, head + V(.65, .45, 0), "thought" if t < 1 else "!")
+    flip_calendar(m, (1.3, 3.4, -1.9), 14, 15, progress=ease(.4, .9, t))
+    left, right = balance_scale(m, (1, 0, 0), angle=.26 * ease(.5, 1.1, t))
+    m.ball(left + .13 * up, .13, 48)
+    sparkle(m, left + .32 * up, t)
+    steam(m, right, t)
+    stink_cloud(m, V(2, .8, -1), t)
+    wireframe_hologram(m, (-2, 0, -1), t)
+~~~
+
+- `panel` faces local +Z. It accepts a cached 1024 × 512 RGB array from `weathered_texture` (`plaster`, `brick`, `tile`) or `signboard_texture(text, background, foreground, aspect, border)`. Set aspect to the physical width divided by height. Treat cached arrays as read-only. Signs support newlines, mixed English and Hindi, and ₹. Hindi shaping uses bundled Noto Sans Devanagari Bold and a Pillow build with libraqm. Materials 1000 and 1001 are reserved for panels and holograms.
+- Choose `happy`, `shocked`, `angry`, `sweat`, `smirk`, `crying`, `worried`, `proud`, `dizzy`, `eyes_wide`, `talking` or `thinking` on any costume. These faces enable the dark outline. Set `toon=True` to retain it when switching back to an older expression. The talking mouth cycles with scene time.
+- A scale returns both pan centers. Positive angles raise the right pan. Calendar progress runs from 0 to 1. The scale and hologram add their own soft base shadows. Use `contact_shadow` at the surface below other props, up to 24 explicit shadows across world and animation per frame. Character foot shadows work on the new textured floors automatically.
+- Call the four effects inside `animate`. They accept an optional `scale`. Icon choices are `"!"`, `"sweat"` and `"thought"`.
 
 ## Cast and movement
 

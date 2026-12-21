@@ -8,6 +8,9 @@ float v;
 out vec4 color;
 uniform vec3 pads[40];
 uniform int count;
+uniform sampler2DArray panels;
+uniform vec4 discs[24];
+uniform int discCount;
 float bar(vec2 p,vec2 a,vec2 b){
     vec2 d=b-a;
     return length(p-a-d*sat(dot(p-a,d)/dot(d,d)));
@@ -16,12 +19,13 @@ float bar(vec2 p,vec2 a,vec2 b){
 vec3 face(vec3 V,vec3 n,float nv){
     vec2 p=Q.xy*vec2(.51,.47);
     vec2 q=vec2(abs(p.x),p.y);
-    float mask=smoothstep(.27,.31,p.y+.043*p.x);
+    float mask=mood>=7?0.:smoothstep(.27,.31,p.y+.043*p.x);
     vec3 c=mix(palette[slot+1],vec3(.788,.786,.922),mask);
     float alarm=mood==2?1.:0.;
     c=mix(c,palette[slot+6],.46*exp(-sq((q.x-.285)*11.)-sq((q.y+.132)*19.)));
     float e=sign(p.x);
     float side=p.x<0.?-1.:1.;
+    if(mood>=7)return Q.z>.05?toonFace(p,c):c;
     if(v==0.){
         if(abs(p.y+.044)<.077)c=ink;
         if(abs(p.y+.044)<.048)c=vec3(.196,.242,.337);
@@ -202,7 +206,7 @@ void main(){
         float sh=1.;
         if(k!=21&&k!=43){
             sh=shadow(shade,solar*vec4(P,1.),.00041,.00063);
-            if(k==20||k==40||k==41||k==44||k==24)
+            if(k==20||k==40||k==41||k==44||k==24||k==1000)
                 sh=min(sh,shadow(actor,localSun*vec4(P,1.),.00156,.00086));
         }
         if(k==20||k==24||k==40||k==43){
@@ -327,6 +331,12 @@ void main(){
                 col*=mix(vec3(.378,.339,.529),vec3(1.17,1.059,.929),(.22+.78*smoothstep(-.15,.62,nl))*sh);
             if(k!=48&&k!=65)col+=.067*grit;
         }
+        if(k==1000){
+            vec3 pigment=texture(panels,vec3(Q.xy,seedValue)).rgb;
+            col=pigment*mix(vec3(.60,.58,.72),vec3(1.11,1.04,.94),
+                            (.22+.78*smoothstep(-.12,.62,nl))*sh);
+        }
+        if(k==1001)col=vec3(.09,1.67,2.1)*(.86+.14*sin(29.*P.y-8.*tm));
         paint(col,k,P,n,nl,a,grit);
     }
     float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));
@@ -359,7 +369,7 @@ void main(){
     if(k==20||k==24){
         col+=snowShade*vec3(-.044,-.026,.065)*dawn;
     }
-    if((k==20||k==31||k==44||k==68)&&n.y>.56&&dist<140.){
+    if((k==20||k==31||k==44||k==68||k==1000)&&n.y>.56&&dist<140.){
         float occlusion=0.;
         for(int i=0;i<count;i++){
             vec3 a=pads[2*i],d=pads[2*i+1]-a;
@@ -370,6 +380,16 @@ void main(){
             occlusion=max(occlusion,.47*exp(-r*71.)+.32*exp(-r*10.));
         }
         col*=1.-vec3(.98,.891,.61)*occlusion;
+    }
+    if(k==3&&seedValue==1.)col=mix(vec3(.070,.041,.099),haze,fog);
+    if(discCount>0&&k>=20&&n.y>.56){
+        float contact=0.;
+        for(int i=0;i<discCount;i++){
+            vec3 delta=P-discs[i].xyz;
+            float r2=dot(delta.xz,delta.xz)/sq(discs[i].w);
+            contact=max(contact,.65*exp(-2.2*r2-180.*sq(delta.y)));
+        }
+        col*=1.-vec3(.98,.89,.69)*contact;
     }
     color=vec4(col,dist);
     if(trace){
