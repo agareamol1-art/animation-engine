@@ -11,9 +11,10 @@ from scipy.ndimage import gaussian_filter1d
 from ..camera import project
 from ..characters import _material, _palette, _skull
 from ..core import Mesh, V, ease, unit
-from ..export import _font, caption
+from ..export import caption
 from ..lighting import SUNS, sunlight
-from ..textures import SIZE, _DEVANAGARI, _line
+from ..textures import SIZE
+from ..typography import _DEVANAGARI, _font, _line
 
 cv.setNumThreads(3)
 quad = """out vec2 uv;

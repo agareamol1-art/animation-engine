@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from engine.audit import audit, read_story
 from engine.camera import crane_up, push_in, whip_pan
 from engine.characters import CharacterSpec, V2_EXPRESSIONS, _material, _skull, pose
 from engine.core import V, eye3, tilt, up
@@ -62,17 +63,26 @@ def smoke():
     ]
     out = Path("out/v2")
     out.mkdir(parents=True, exist_ok=True)
-    renderer = Renderer(Scene(3, shots, world, animate, cast=(hero,)))
+    render_frames(Scene(3, shots, world, animate, cast=(hero,)), (), (21, 48, 72), out)
+    folder = Path(__file__).with_name("sync_story")
+    scenes, words = read_story(folder)
+    if not audit(folder, scenes, words):
+        raise RuntimeError("Failed smoke story audit")
+    render_frames(scenes[""], words, (48, 120, 135, 180, 192, 273), out)
+
+
+def render_frames(scene, words, frames, out):
+    renderer = Renderer(scene, words=words)
     try:
-        for frame in (21, 48, 72):
+        for frame in frames:
             image = renderer.draw(frame, still=True)
             error = renderer.ctx.error
             if error != "GL_NO_ERROR" or np.std(image) < 10:
                 raise RuntimeError(f"Unusable frame {frame}, {error}")
-            if renderer.current.name == "turn":
-                print("Mid-pan", error)
+            if renderer.current.name == "turn" or (words and frame in (135, 180)):
+                print(f"Frame {frame}", error)
                 continue
-            path = out / (renderer.current.name + ".png")
+            path = out / (("sync-" if words else "") + renderer.current.name + ".png")
             save(path, image)
             print(path, error)
     finally:

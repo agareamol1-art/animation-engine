@@ -21,6 +21,16 @@ void main(){
             d=st.y<-.24?length(st+vec2(0.,.24))-.42:
                          abs(st.x)-.42*pow(max(0.,(.70-st.y)/.94),.73)+max(0.,st.y-.70);
             c=length(st+vec2(.21,.24))<.094?vec3(1.):vec3(.17,.82,1.29);
+        }else if(attrs.z==9.){
+            c=vec3(.72,1.,1.34);
+            d=2.;
+            for(int i=-1;i<=1;i++){
+                float size=.20+.045*float(i);
+                vec2 p=(st-vec2(.46,.34)*float(i))/size;
+                float bars=max(abs(p.x)-.84,abs(abs(p.y)-.87)-.14);
+                float diagonal=max(abs(p.y)-.87,abs(p.x-.83*p.y)-.20);
+                d=min(d,size*min(bars,diagonal));
+            }
         }else{
             d=min(length(st+vec2(.50,.70))-.074,length(st+vec2(.30,.46))-.115);
             d=min(d,min(length(st-vec2(0.,.35))-.49,length(vec2(abs(st.x)-.42,st.y-.15))-.39));

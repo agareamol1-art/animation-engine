@@ -1,44 +1,15 @@
 """Cached RGB surfaces for world geometry. Treat the returned arrays as read-only."""
 
-import re
 from functools import lru_cache
-from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, features
+from PIL import Image, ImageDraw
 
 from .core import V, eye3
-from .export import _font
+from .typography import _line
 
 SIZE = (1024, 512)
-_DEVANAGARI = re.compile(r"([\u0900-\u097f\u200c\u200d₹−]+)")
-
-
-@lru_cache(32)
-def _typeface(size, hindi):
-    if not hindi:
-        return _font(size)
-    if not features.check("raqm"):
-        raise RuntimeError("Hindi signs need a Pillow build with libraqm for Devanagari shaping")
-    path = Path(__file__).with_name("fonts") / "NotoSansDevanagari-Bold.ttf"
-    return ImageFont.truetype(str(path), size, layout_engine=ImageFont.Layout.RAQM)
-
-
-def _line(text, size):
-    # Keep conjuncts and vowel marks together and align both scripts on one baseline.
-    runs = []
-    x = 0
-    for i, part in enumerate(_DEVANAGARI.split(text)):
-        if part:
-            font = _typeface(size, bool(i % 2))
-            runs.append((x, part, font))
-            x += font.getlength(part)
-    mask = Image.new("L", (int(x) + size * 2, size * 3))
-    draw = ImageDraw.Draw(mask)
-    for x, part, font in runs:
-        draw.text((size + x, size * 2), part, font=font, anchor="ls", fill=255)
-    return mask.crop(mask.getbbox())
 
 
 @lru_cache(32)
@@ -114,7 +85,7 @@ def weathered_texture(kind="plaster", seed=0):
     return result
 
 
-def panel(m, center, size, texture, R=eye3, repeat=(1, 1)):
+def panel(m, center, size, texture, R=eye3, repeat=(1, 1), lettering=False):
     """Place a textured rectangle facing local +Z. Rotate by -pi/2 about X for flooring."""
     if texture.shape != (SIZE[1], SIZE[0], 3) or texture.dtype != np.uint8:
         raise ValueError("Expected a 1024 × 512 RGB uint8 texture")
@@ -127,4 +98,5 @@ def panel(m, center, size, texture, R=eye3, repeat=(1, 1)):
     corners = np.array([[[-1, -1, 0], [1, -1, 0]], [[-1, 1, 0], [1, 1, 0]]])
     points = corners * V(*size, 0) * 0.5
     uv = (corners * V(1, -1, 0) + 1) * V(*repeat, 0) * 0.5
+    uv[:, :, 2] = float(lettering)
     m.add(points @ R.T + center, 1000, layer, n=R[:, 2], uv=uv)

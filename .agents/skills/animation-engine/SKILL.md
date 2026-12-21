@@ -17,6 +17,14 @@ You make animated Shorts in code. You do both jobs yourself: the **director** (s
 - Every command below is `PY -m engine ...` run with the working directory = ROOT. Story folders can live anywhere; pass their path.
   Use the user's current project folder: `./stories/<name>/`.
 
+For every new or revised story, read ROOT/STYLE_BIBLE.md in full before planning, coding or rendering.
+Follow Rules #0–#5 throughout. The format-specific pace there governs the visual plan.
+Map every one or two spoken phrases in words.json to the required Start, Voice, Visual and Motion
+table in brief.md. Keep the full shot and three-act lighting schedule in scene.py even for a test shot.
+Before each still or video run `PY scripts/audit_story.py stories/<name>`, fix any failures and rerun.
+Review the frame before, at and after each cue with audio and on mute. Record misses and their regression
+checks in the brief. Keep technical checks and approval steps below.
+
 ## 1. Install and check (first run, or when the user says "check my setup")
 1. In ROOT: Windows `powershell -ExecutionPolicy Bypass -File install.ps1`, macOS/Linux `bash install.sh`.
    It makes `.venv`, installs `requirements.txt`, runs the setup check and registers this skill for Claude Code
@@ -38,7 +46,7 @@ Ask for the idea if there is none. Write `stories/<name>/story.md` with the eigh
 1 a crazy action that is secretly smart (0-3 s, a picture, not a question) · 2 "You see," + the stakes in one breath ·
 3 a doubter with a joke line · 4 a rival who looks smarter, the crowd picks them · 5 escalation in 2-3 pictures ·
 6 the disaster hits the rival, on screen · 7 "Wait, what?" then the real mechanism with an everyday object · 8 a last line that calls back.
-55-65 s, about 190-230 words. Mark what is fact and what is invented. Add the **cast** (one line per character: role, look, colours)
+Use the requested runtime and the format targets in STYLE_BIBLE.md. Mark what is fact and what is invented. Add the **cast** (one line per character: role, look, colours)
 and the **world**. Also save the narration alone in `stories/<name>/script.txt`. **WAIT.**
 
 ### Step 2 · Voice with word times
@@ -55,7 +63,7 @@ Check for missing, overlapping or out-of-order words and read back 2-3 key times
 
 ### Step 3 · Camera brief for the hardest shot (director)
 Read story.md, the cast and words.json. Pick the HARDEST shot (the one most likely to fail: fast, long, many things on cue).
-Write `stories/<name>/brief.md`: where the camera STARTS (composition), WHAT WE FOLLOW, WHERE the camera is on each key word
+Write the full cue table in `stories/<name>/brief.md`. For the hardest shot include where the camera STARTS (composition), WHAT WE FOLLOW, WHERE the camera is on each key word
 (word + its time from words.json), the end frame, and ONE visible test for success. Show it in a few lines. **WAIT.**
 
 ### Step 4 · One test shot (developer)

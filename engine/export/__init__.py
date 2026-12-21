@@ -3,19 +3,16 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from ..core import ease
-
-
-def _font(size):
-    font = ImageFont.truetype(str(Path(__file__).parents[1] / "fonts" / "Fredoka.ttf"), size)
-    font.set_variation_by_name("Bold")
-    return font
+from ..typography import _DEVANAGARI, _font, _line
 
 
 @lru_cache(128)
 def _label(text):
+    if _DEVANAGARI.search(text):
+        return np.asarray(_line(text, 240, stroke=32))
     font = _font(240)
     box = font.getbbox(text, stroke_width=32)
     tile = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))

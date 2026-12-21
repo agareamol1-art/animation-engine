@@ -1,6 +1,7 @@
 # 5 · Review and fix
 
 ```
+Read STYLE_BIBLE.md. Compare every timed phrase with the frames just before, at and after its cue. Record misses and regression checks in brief.md.
 Use the animation-engine skill. Make a contact sheet of stories/<name>/out/draft.mp4, one frame per second. Compare it with the
 narration and tell me where the picture stops keeping up with the story: the time, what should change, what must stay fixed,
 and the frames to compare.

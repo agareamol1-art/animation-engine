@@ -2,7 +2,7 @@
 
 Use Python 3.10+ and run `python -m pip install .` to install the package with its templates. For development, run `python -m pip install -r requirements.txt` and work from the checkout. Run `python -m engine doctor` in either case.
 
-## First scene
+## First scene (legacy tutorial)
 
 ~~~sh
 python -m engine new stories/trail --from quick-test
@@ -14,7 +14,7 @@ python -m engine check stories/trail --video stories/trail/out/draft.mp4
 
 `new` preserves existing narration and notes, and refuses to replace a scene. Each folder needs `scene.py`, `voice.mp3` and UTF-8 `words.json`. Keep `story.md` and `brief.md` alongside them. Only run trusted scenes. The CLI executes their Python code.
 
-Replace `scene.py` with this complete example. A unit is roughly one head width. +Y is up. At yaw zero, characters face +Z. Use radians for object rotations, degrees for camera FOV and bank, seconds for all times.
+This minimal example demonstrates the rig. For production, add the full timed plan and three-act shot schedule below. A unit is roughly one head width. +Y is up. At yaw zero, characters face +Z. Use radians for object rotations, degrees for camera FOV and bank, seconds for all times.
 
 ~~~python
 import numpy as np
@@ -74,6 +74,70 @@ stats = metrics(active, np.array(frames) / scene.fps)
 shadow_matrix = sunlight(V(0,0,0), 18, unit(V(*SUNS["noon"][0])), snap=2048)
 ~~~
 
+## Author a voice-synced scene
+
+Read [STYLE_BIBLE.md](../STYLE_BIBLE.md) before the brief. Use the required
+`Start | Voice | Visual | Motion` table, one row per one or two phrases. Use
+`Format: parable` for the parable pacing rules. An omitted format uses business
+thresholds. The [test brief](../tests/sync_story/brief.md) and [matching
+scene](../tests/sync_story/scene.py) illustrate how to drive a shot and its
+props from the same table.
+
+~~~sh
+python3 scripts/audit_story.py stories/my-short
+python3 -m engine still stories/my-short --at 0 1.5 3
+~~~
+
+Run with the project's Python dependencies installed. Both commands execute
+trusted scene code. The audit returns 1 on failure and creates no GL context.
+The CLI checks the full plan even for a single shot before `still` or `render`.
+The original Badshah scene and bundled examples, including unmodified tutorial
+copies, receive advisory findings in the CLI. The standalone audit stays strict.
+Check every variant. The audit compares transcript coverage, cue starts, duration,
+beat counts, moving camera key intervals, declared prop motion, ordered shot
+lights and actual font shaping. Use frame review to verify semantic matches,
+prop activity, expression, composition and the hook.
+
+~~~python
+from engine.audit import cue_sheet
+from engine.camera import orbit, cutaway_pan
+from engine.core import ease
+from engine.effects import steam_ribbon, sparkle_glint, emotion_icon
+from engine.props import (before_after_clean, cutaway_building, hindi_signboard,
+                          stamp_slam, sticky_note_label, stopwatch_timer)
+
+beats = cue_sheet(__file__)  # immutable rows with start, voice, visual and motion
+# This excerpt uses the seven rows from tests/sync_story/brief.md.
+timer, stains, wipe, note, stamp, tea, nap = beats
+dial = orbit("dial", 0, stains.start, (0, 3, 3), (0, 3, 0), angle=.32, light="morning")
+descent = cutaway_pan("rooms", stains.start, note.start - stains.start,
+                      (0, 3, 6), (0, 3, 0), height=-2, light="conflict_dark")
+
+def world(m):
+    floors = cutaway_building(m, (0, 0, 0), floors=3)
+    hindi_signboard(m, (0, 5, 0), "चाय", "CHAI")
+
+def animate(m, t):
+    stopwatch_timer(m, (0, 3.3, .1), t - timer.start)
+    before_after_clean(m, (0, 2.45, 0), ease(wipe.start, wipe.start + 1, t))
+    sparkle_glint(m, (1, 2.45, .1), t - wipe.start - 1)
+    sticky_note_label(m, (0, 1.5, 0), "जंग छिपाई नहीं", t - note.start)
+    stamp_slam(m, (0, .8, 0), "REGISTERED", t - stamp.start)
+    if t >= tea.start:
+        steam_ribbon(m, (0, 0, .3), t - tea.start)
+    if t >= nap.start:
+        emotion_icon(m, (.6, .4, .5), "zzz")
+~~~
+
+`orbit` takes radians. `cutaway_pan` translates the camera and target together
+by signed height. The cutaway returns the floor centers. The timer snaps in
+at zero, displays 0.1–2.0 s and holds at 2.0. The note starts moving at zero.
+The stamp approaches for 0.18 s before zero, strikes at zero and leaves the
+seal behind. Pass the local +Z surface point as center and its rotation as
+`R`. The wipe takes normalized progress and material 1002. The glint lasts
+0.32 s. Use time-dependent helpers in `animate` and give every timing argument
+in seconds relative to the cue unless it specifies progress.
+
 ## V2 visual and camera helpers
 
 Apply [STYLE_BIBLE.md](../STYLE_BIBLE.md) to all new briefs and scenes. From a checkout run `python -m tests.smoke_v2` to render the shop and expression sheet in `out/v2/` and test the transition between them. See [the smoke scene](../tests/smoke_v2.py) for the complete staging.
@@ -128,7 +192,7 @@ def animate(m, t):
 - `panel` faces local +Z. It accepts a cached 1024 × 512 RGB array from `weathered_texture` (`plaster`, `brick`, `tile`) or `signboard_texture(text, background, foreground, aspect, border)`. Set aspect to the physical width divided by height. Treat cached arrays as read-only. Signs support newlines, mixed English and Hindi, and ₹. Hindi shaping uses bundled Noto Sans Devanagari Bold and a Pillow build with libraqm. Materials 1000 and 1001 are reserved for panels and holograms.
 - Choose `happy`, `shocked`, `angry`, `sweat`, `smirk`, `crying`, `worried`, `proud`, `dizzy`, `eyes_wide`, `talking` or `thinking` on any costume. These faces enable the dark outline. Set `toon=True` to retain it when switching back to an older expression. The talking mouth cycles with scene time.
 - A scale returns both pan centers. Positive angles raise the right pan. Calendar progress runs from 0 to 1. The scale and hologram add their own soft base shadows. Use `contact_shadow` at the surface below other props, up to 24 explicit shadows across world and animation per frame. Character foot shadows work on the new textured floors automatically.
-- Call the four effects inside `animate`. They accept an optional `scale`. Icon choices are `"!"`, `"sweat"` and `"thought"`.
+- Call the four effects inside `animate`. They accept an optional `scale`. Icon choices are `"!"`, `"sweat"`, `"zzz"` and `"thought"`.
 
 ## Cast and movement
 

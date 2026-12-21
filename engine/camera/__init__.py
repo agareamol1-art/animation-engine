@@ -117,3 +117,17 @@ def whip_pan(name, start, eye, aim, angle, duration=0.30, fov=50, **options):
         return travel if u < 0.5 else 1 - travel
 
     return _move(name, start, duration, lambda u: (eye, eye + rot(angle * u) @ delta), fov, options, ramp)
+
+
+def orbit(name, start, duration, eye, aim, angle, fov=50, **options):
+    """Orbit a fixed subject by a signed yaw in radians."""
+    aim = np.asarray(aim)
+    offset = np.asarray(eye) - aim
+    return _move(name, start, duration, lambda u: (aim + rot(angle * u) @ offset, aim), fov, options)
+
+
+def cutaway_pan(name, start, duration, eye, aim, height, fov=50, **options):
+    """Track up or down through successive floors at constant focus."""
+    eye, aim = np.asarray(eye), np.asarray(aim)
+    travel = up * height
+    return _move(name, start, duration, lambda u: (eye + travel * u, aim + travel * u), fov, options)

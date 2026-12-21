@@ -43,7 +43,7 @@ The skill does both jobs, **director** and **developer**, so one agent is enough
 
 1. **Story in eight beats.** A crazy action that is secretly smart, "you see" and the stakes, a doubter, a rival who looks smarter, escalation, the disaster, *"wait, what?"* with an everyday analogy, and a callback. Cast and world included.
 2. **Voice with word times.** The skill makes the voice through the ElevenLabs API and asks for the timestamps in the same call: every letter comes back with its time, and the engine groups them into words with a start and an end. Or supply a recording with word times. From here the voice is locked and the picture follows it.
-3. **Camera brief.** It picks the hardest shot and writes where the camera starts, what it follows, and where it must be on each word.
+3. **Camera brief.** It maps each spoken phrase to the timed visual brief, picks the hardest shot and writes where the camera starts, what it follows, and where it must be on each word.
 4. **One test shot.** It codes that shot as a scene (`scene.py`), renders a 540 x 960 draft and waits for you.
 5. **Review, then measure.** One frame per second on a contact sheet, and one question: *where does the picture stop keeping up with the story?* Fixes are measured, not guessed.
 
@@ -97,6 +97,7 @@ The skill uses the Python interpreter in `.venv` from the repository root.
 ```
 python -m engine doctor                                   check Python, GPU, FFmpeg, ElevenLabs key
 python -m engine voice stories/my-short --text script.txt make voice.mp3 + words.json (word times)
+python3 scripts/audit_story.py stories/my-short           verify the timed brief before rendering
 python -m engine still stories/my-short --at 1.5 3 6     quick stills
 python -m engine render stories/my-short --quality draft  draft 540p / preview 1080p / final 4K
 python -m engine sheet stories/my-short/out/draft.mp4     contact sheet, one frame per second

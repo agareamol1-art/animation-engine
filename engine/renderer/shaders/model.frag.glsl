@@ -337,6 +337,18 @@ void main(){
                             (.22+.78*smoothstep(-.12,.62,nl))*sh);
         }
         if(k==1001)col=vec3(.09,1.67,2.1)*(.86+.14*sin(29.*P.y-8.*tm));
+        if(k==1002){
+            vec2 uv=Q.xy+.5;
+            vec2 q=vec2(2.*Q.x,Q.y);
+            float ring=min(abs(length(q-vec2(-.61,.12))-.25),
+                       min(abs(length(q-vec2(-.08,-.13))-.27),abs(length(q-vec2(.54,.10))-.28)));
+            float stain=1.-smoothstep(.008,.041,ring+.02*grit);
+            vec3 clean=vec3(.94,.88,.71)*(.83+.21*nl);
+            vec3 dirty=mix(clean*(.75+.14*a+.12*grit),vec3(.43,.19,.07),stain);
+            float edge=uv.x-mix(-.05,1.05,seedValue);
+            col=mix(clean,dirty,smoothstep(-.012,.012,edge));
+            col+=vec3(.92,1.,1.18)*exp(-sq(edge*88.));
+        }
         paint(col,k,P,n,nl,a,grit);
     }
     float fog=1.-exp(-mix(.0068,.00153,wide)*max(0.,dist-6.));
@@ -350,6 +362,7 @@ void main(){
         col+=vec3(.035,.058,.094)*sat(n.y)*col;
     }
     col*=mix(vec3(1.),k<20?vec3(.66,.745,.972):vec3(.249,.363,.647),storm);
+    if(k==1000&&Q.z>0.)col+=texture(panels,vec3(Q.xy,seedValue)).rgb*(.16+.34*storm);
     if(k==46)col+=vec3(1.91,.824,.103)*(.73+.34*dawn+.41*storm);
     if(k==72)col+=vec3(2.42,.77,.1)*(v==1.?1.:.53);
     if(k==34)col+=vec3(1.14,.55,.084)*(.75+.19*dawn);

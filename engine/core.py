@@ -150,7 +150,7 @@ class Mesh:
         a = np.empty((24, 11), "f4")
         a[:, :3] = q @ R.T + p
         a[:, 3:6] = n
-        a[:, 6:9] = cube if k in (37, 50, 51) else q
+        a[:, 6:9] = cube if k in (37, 50, 51, 1002) else q
         a[:, 9] = k
         a[:, 10] = c
         self.v.append(a)

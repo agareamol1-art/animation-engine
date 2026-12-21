@@ -97,7 +97,24 @@ def sparkle(m, origin, t, scale=1):
 
 def emotion_icon(m, origin, kind="!", scale=1):
     """Camera-facing punctuation, droplet or thought bubble above a character."""
-    kinds = {"!": 6, "sweat": 7, "thought": 8}
+    kinds = {"!": 6, "sweat": 7, "thought": 8, "zzz": 9}
     if kind not in kinds:
-        raise ValueError("Choose !, sweat or thought")
+        raise ValueError("Choose !, sweat, zzz or thought")
     m.air.emit(origin, 0.29 * scale, 1, kinds[kind], 0)
+
+
+def steam_ribbon(m, origin, t, scale=1):
+    """Two thin, curling filaments with continuous fade at the source and tip."""
+    for phase in (0, pi):
+        u = (np.arange(46) / 46 + 0.62 * t) % 1
+        a = 9 * u - 3 * t + phase
+        width = 0.044 + 0.071 * u
+        centers = origin + scale * np.stack((width * np.sin(a), u, width * np.cos(a)), 1)
+        m.air.emit(centers, scale * (0.041 + 0.047 * u), 0.48 * np.sin(pi * u) * (1 - u), 2, u)
+
+
+def sparkle_glint(m, origin, t, scale=1):
+    """A short starburst, brightest at impact and gone after 0.32 seconds."""
+    if 0 <= t < 0.32:
+        u = t / 0.32
+        m.air.emit(origin, scale * (0.28 - 0.20 * u), 1 - u**2, 5, t)

@@ -1,9 +1,6 @@
 import argparse
 import importlib
-import json
 import os
-import re
-import runpy
 import shutil
 import subprocess
 import sys
@@ -86,7 +83,7 @@ def main():
     if cmd == "doctor":
         return doctor()
     from .review import grid, save, sheet
-    from .voice import _validate, synthesize, transcribe, voices
+    from .voice import synthesize, transcribe, voices
 
     if cmd == "voices":
         for ident, name in voices():
@@ -121,16 +118,19 @@ def main():
         else:
             parser.error("voice needs --text or --audio")
         return 0
+    from .audit import audit, legacy_scene, read_story
+
+    scenes, words = read_story(folder)
+    if cmd in ("still", "render"):
+        advisory = legacy_scene(folder)
+        if not audit(folder, scenes, words, advisory) and not advisory:
+            return 1
+
     import cv2 as cv
 
     from .export import render
     from .renderer import Renderer
 
-    scene = runpy.run_path(str(folder / "scene.py"))["scene"]
-    scenes = scene if isinstance(scene, dict) else {"": scene}
-    if not scenes or any(name and not re.fullmatch(r"[\w-]+", name) for name in scenes):
-        raise ValueError("Invalid variant names")
-    words = _validate(json.loads((folder / "words.json").read_text(encoding="utf-8-sig")))
     out = folder / "out"
     cache = Path(os.environ.get("ENGINE_CACHE") or folder / ".cache")
     items = []
