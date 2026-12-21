@@ -163,6 +163,9 @@ void main(){
             if(k==4){
                 float key=smoothstep(-.49,.32,sweep+.05);
                 vec3 shadowTint=mix(vec3(.368,.364,.562),vec3(.432,.302,.459),dawn);
+#ifdef FACE_FILL
+                shadowTint+=FACE_FILL;
+#endif
                 vec3 keyTint=mix(vec3(1.09,1.016,.93),vec3(1.19,.996,.76),dawn);
                 float band=smoothstep(.11,.47,Q.y+.04*Q.x+.05*Q.z);
                 col*=mix(shadowTint,keyTint,key)*mix(vec3(1.),vec3(.698,.682,.831),band);

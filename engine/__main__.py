@@ -28,7 +28,7 @@ def doctor():
     try:
         import moderngl
 
-        ctx = moderngl.create_standalone_context(require=330)
+        ctx = moderngl.create_standalone_context(require=330, backend="egl")
         report("OpenGL >= 3.3", True, ctx.info["GL_VERSION"] + " | " + ctx.info["GL_RENDERER"])
         ctx.release()
     except Exception as e:
