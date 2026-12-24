@@ -1,3 +1,9 @@
+## OVERRIDE: CINEMATIC STORY FLOW (HIGHEST PRIORITY)
+- For narrative, emotional, or real-life story Shorts, NEVER interrupt the scene with jarring literal props just because a word appears in the voiceover (e.g., NO giant calendar stuck on a bike for "har saal", NO random dark-room passbook cutaway for "pension").
+- Use **Cinematic Story Flow**: continuous believable 3D scenes, natural acting, smooth camera moves (dolly-in, 3/4 orbit, whip-pan between real story locations), and props ONLY when organic to the character's physical action.
+- Lighting shifts (`morning`, `night_fog`, `golden_hour`, `conflict_dark`) must follow real story time/location changes — NEVER flash `conflict_dark` mid-day for 1 second.
+- Reserve literal infographic/prop cutaways (`chalkboard_math`, `balance_scale`, `flip_calendar`) strictly for business/finance explainer Shorts.
+
 # Production rules for every new story
 
 Use the Tinku Car Makeup / 36-reference Gold Standard for every `brief.md` and
